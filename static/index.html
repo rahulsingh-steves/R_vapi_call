@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Appointment Scheduler</title>
+    <script src="https://cdn.jsdelivr.net/npm/@vapi-ai/web/dist/vapi.min.js"></script>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background: #f0f2f5; margin: 0; }
+        .card { width: 400px; height: 600px; background: white; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        .header { background: #4f46e5; color: white; padding: 20px; border-radius: 15px 15px 0 0; text-align: center; }
+        #transcript { flex: 1; padding: 20px; overflow-y: auto; background: #f9fafb; display: flex; flex-direction: column; gap: 10px; }
+        .bubble { padding: 10px 15px; border-radius: 15px; font-size: 14px; max-width: 80%; }
+        .ai { background: #e5e7eb; align-self: flex-start; }
+        .user { background: #4f46e5; color: white; align-self: flex-end; }
+        .controls { padding: 20px; text-align: center; border-top: 1px solid #eee; }
+        button { padding: 12px 30px; border-radius: 50px; border: none; font-weight: bold; cursor: pointer; width: 100%; }
+        #start { background: #10b981; color: white; }
+        #stop { background: #ef4444; color: white; display: none; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header"><h3>📅 Booking Assistant</h3></div>
+        <div id="transcript"><div class="bubble ai">Click Start to book a meeting!</div></div>
+        <div class="controls">
+            <button id="start" onclick="startCall()">Start Call</button>
+            <button id="stop" onclick="stopCall()">End Call</button>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const vapi = new Vapi("4306e9f0-8981-45e2-83d2-7a8e0988ee36"); // <--- PASTE KEY HERE
+        const assistantId = "784599f0-69a0-43a4-af84-ea71eaf91160";  // <--- PASTE ID HERE
+        // ---------------------
+
+        function startCall() {
+            vapi.start(assistantId);
+        }
+        function stopCall() {
+            vapi.stop();
+        }
+
+        vapi.on("call-start", () => {
+            document.getElementById('start').style.display = 'none';
+            document.getElementById('stop').style.display = 'block';
+            document.getElementById('transcript').innerHTML = ''; 
+        });
+
+        vapi.on("call-end", () => {
+            document.getElementById('start').style.display = 'block';
+            document.getElementById('stop').style.display = 'none';
+        });
+
+        vapi.on("message", (msg) => {
+            if (msg.type === "transcript" && msg.transcriptType === "final") {
+                addBubble(msg.role, msg.transcript);
+            }
+        });
+
+        function addBubble(role, text) {
+            const div = document.createElement('div');
+            div.className = `bubble ${role === 'user' ? 'user' : 'ai'}`;
+            div.innerText = text;
+            const t = document.getElementById('transcript');
+            t.appendChild(div);
+            t.scrollTop = t.scrollHeight;
+        }
+    </script>
+</body>
+</html>
